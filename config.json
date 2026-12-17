@@ -1,0 +1,72 @@
+{
+  "name": "Quote Desk",
+  "accent": "#156653",
+  "category": "Operations / Estimates",
+  "title": "A quote you can trace",
+  "description": "Turn a service request into an itemized USD quote. Record approvals, complete work and issue a local invoice.",
+  "go": "Prepare estimate",
+  "port": 8314,
+  "fields": [
+    [
+      "job",
+      "Job reference",
+      "text",
+      "PINE-101"
+    ],
+    [
+      "client",
+      "Bill to",
+      "text",
+      "Mina Park"
+    ],
+    [
+      "request",
+      "Request · quantity + service",
+      "area",
+      "Two rooms and 1 oven"
+    ],
+    [
+      "catalog",
+      "Price list · service | USD",
+      "area",
+      "Room|45\nOven|21.38\nHallway|30"
+    ],
+    [
+      "version",
+      "Catalog version",
+      "text",
+      "v3"
+    ],
+    [
+      "expiry",
+      "Valid through",
+      "date",
+      "2030-03-01"
+    ],
+    [
+      "discount",
+      "Approved discount %",
+      "number",
+      "10"
+    ],
+    [
+      "tax",
+      "Tax %",
+      "number",
+      "8.25"
+    ],
+    [
+      "paid",
+      "Deposit · USD",
+      "number",
+      "30"
+    ],
+    [
+      "receipt",
+      "Deposit reference",
+      "text",
+      "DEP-21"
+    ]
+  ],
+  "id": "quote-desk"
+}

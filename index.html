@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Studio</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f1;color:#1b262c;font:15px/1.55 system-ui,sans-serif;--a:#274d44}header,main{max-width:1280px;margin:auto;padding:0 4%}header,.bar,.actions,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar{justify-content:space-between}header{padding-block:20px;border-bottom:1px solid #d9dbd6}.brand{font-weight:750;font-size:19px;letter-spacing:-.6px}svg{background:var(--a);border-radius:11px;padding:7px;width:38px;height:38px}small,.k{font-size:11px;font-weight:750;letter-spacing:1.45px;text-transform:uppercase;color:var(--a)}h1{font:normal clamp(33px,4vw,54px)/1.06 Georgia;letter-spacing:-1.5px;margin:10px 0}p{color:#525c60;margin:6px 0 0;max-width:740px}.intro{padding:32px 0 28px}h2{font-size:20px;letter-spacing:-.6px;margin:0}button,select,input,textarea{font:inherit;color:inherit;background:white;border:1px solid #cdd1d1;border-radius:9px;padding:10px 12px;max-width:100%}button{cursor:pointer;font-weight:600;font-size:14px}button:hover{border-color:var(--a);color:var(--a)}button:disabled{opacity:.55;cursor:wait}.primary,.primary:hover{color:white;background:var(--a);border-color:var(--a)}:focus-visible{outline:3px solid #edaa45;outline-offset:2px}select{font-size:14px}.layout{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.12fr);gap:22px;align-items:start}form,aside{padding:24px;border:1px solid #dedfd9;border-radius:18px;background:#fff;min-width:0;box-shadow:0 4px 15px #17282004}aside{border-top:5px solid var(--a)}#fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}label{display:block;min-width:0;font-size:13px;font-weight:650}.wide{grid-column:1/-1}input,textarea,label select{width:100%;font-size:15px;font-weight:400;margin-top:5px;background:#fcfcfa}textarea{resize:vertical;min-height:78px;display:block;line-height:1.45}#go{padding:13px;width:100%;font-size:16px}.card{padding:16px 0;border-bottom:1px solid #e2e4e3;overflow-wrap:anywhere}.card b{color:var(--a);font-size:13px}.card div{white-space:pre-wrap;margin-top:5px}.big{font:normal 32px/1.2 Georgia;margin:14px 0 4px;color:var(--a);overflow-wrap:anywhere}.actions{margin-top:16px}.empty{border:1px dashed #c3cdc9;padding:28px 20px;margin-top:22px;border-radius:13px;background:#fafbf8}.bad{color:#962620}.meta,footer{font-size:13px;color:#596168;padding:14px 0}footer{padding:28px 0 54px}audio,video,img{display:block;max-width:100%;max-height:280px;margin:12px auto}#prompt{background:#131914;padding:8vw 10%;font:4vw/1.6 Georgia;white-space:pre-wrap;color:white;overflow:auto}#prompt button{color:#222;position:sticky;top:0}details{margin-top:14px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){.layout{display:block}aside{margin-top:16px}form,aside{padding:17px}#fields{gap:10px}.intro{padding:23px 0}header{padding:12px 4%}#prompt{font-size:25px}.bar{gap:7px}}
+@media print{header,form,.intro,button,.actions,footer,.meta,details{display:none!important}.layout{display:block}aside{border:0}.card{break-inside:avoid}body{background:white}}
+</style>
+<header><div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V9l5-5v15m4 0V9l5-5v15m4 0V9" fill="none" stroke="#fff" stroke-width="2.5"/></svg><span id="brand"></span></div><div class="bar"><select id="historyList" aria-label="Load local draft"></select><button id="save">Save draft</button><button id="forget">Delete</button></div></header>
+<main><div class="intro"><small id="category"></small><h1></h1><p id="description"></p></div><div class="layout">
+<form><div class="bar"><h2>Workspace</h2><div><button type="button" id="empty">Clear</button> <button type="button" id="example">Example</button></div></div><div id="fields"></div><div id="preview"></div><button id="go" class="primary"></button><div id="note" class="meta"></div></form>
+<aside tabindex="-1" aria-live="polite"><div class="bar"><h2>Review</h2><small id="state">Not checked</small></div><div id="result"></div></aside></div><footer>Local workspace · Saved drafts stay in this browser. Files are not saved with drafts. Review before sharing. No messages or payments are sent externally.</footer></main>
+<script>
+const $=s=>document.querySelector(s), fields=$('#fields'),result=$('#result'),controls={};let cfg,revision=0,files={},drafts={},cacheKey,blobURL
+function el(tag,text,cls,parent){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;if(parent)parent.append(e);return e}
+function btn(label,parent,fn,cls){const b=el('button',label,cls,parent);b.type='button';b.onclick=fn;return b}
+function stale(){revision++;result.replaceChildren();$('#state').textContent='Not checked';el('div','Review the inputs, then choose “'+cfg.go+'”. Changes require another check.','empty',result)}
+function snapshot(){return Object.fromEntries(Object.entries(controls).filter(([k,x])=>x.type!='file').map(([k,x])=>[k,x.value]))}
+function load(values){if(blobURL)URL.revokeObjectURL(blobURL);for(const [k,l,t,v] of cfg.fields)controls[k].value=t==='file'?'':(values[k]??v);files={};$('#preview').replaceChildren();stale()}
+function historyMenu(){const m=$('#historyList');m.replaceChildren(new Option('Local drafts',''));Object.keys(drafts).reverse().forEach(k=>m.add(new Option(k,k)));m.onchange=()=>{if(m.value)load(drafts[m.value])}}
+function refreshDrafts(){
+ const selected=$('#historyList').value
+ try{
+  const data=JSON.parse(localStorage.getItem(cacheKey)||'{}')
+  if(!data||Array.isArray(data)||typeof data!=='object'||Object.values(data).some(v=>!v||typeof v!=='object'||Array.isArray(v)))throw Error()
+  drafts=data;historyMenu()
+  if(Object.hasOwn(drafts,selected))$('#historyList').value=selected
+  return true
+ }catch{drafts={};historyMenu();$('#draftStatus').textContent='Drafts unavailable. Check browser storage. Your inputs still work.';return false}
+}
+async function persist(key,values){
+ const write=()=>{
+  if(!refreshDrafts())return
+  if(values){
+   if(Object.hasOwn(drafts,key)&&!confirm('Replace draft '+key+'?'))return
+   drafts={...drafts,[key]:values}
+  }else{
+   if(!Object.hasOwn(drafts,key)||!confirm('Delete draft '+key+'?'))return
+   delete drafts[key]
+  }
+  localStorage.setItem(cacheKey,JSON.stringify(drafts));historyMenu()
+  $('#historyList').value=values?key:''
+  $('#draftStatus').textContent=values?'Draft saved on this device.':'Draft deleted.'
+ }
+ try{if(navigator.locks)await navigator.locks.request(cacheKey,write);else write()}
+ catch{refreshDrafts();$('#draftStatus').textContent='Could not save changes. Check available browser storage.'}
+}
+function show(r){
+ result.replaceChildren();$('#state').textContent='Reviewed';el('div',r.title,'big',result);el('p',r.summary,'',result)
+ if(r.image){let image=el('img',null,null,result);image.src='data:image/jpeg;base64,'+r.image;image.alt='Clean product preview'}
+ const items=el('div',null,null,result)
+ for(const [title,text] of r.cards){let card=el('div',null,'card',items);el('b',title,null,card);el('div',text,null,card)}
+ let actions=el('div',null,'actions',result)
+ for(const [a,label] of Object.entries(r.buttons||{}))btn(label,actions,()=>execute(a,r.token),'primary')
+ if(r.review){
+ const a=el('a','Customer review & signature',null,actions);a.href='/review#'+r.review;a.target='_blank';a.rel='noopener'
+ btn('Refresh approval',actions,()=>execute('view',r.token))
+ }
+ let out=el('div',null,'actions',result)
+ for(const [name,body] of Object.entries(r.files||{}))btn('↓ '+name,out,()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)})
+ if(r.image)btn('↓ clean.jpg',out,()=>{let a=el('a');a.href='data:image/jpeg;base64,'+r.image;a.download='product.jpg';a.click()})
+ if(r.timeline)btn('Teleprompter',out,async()=>{const box=el('div',null,null,result);box.id='prompt';btn('Exit',box,()=>document.exitFullscreen());el('div',r.files['prompter.txt'],null,box);box.onfullscreenchange=()=>{if(!document.fullscreenElement)box.remove()};await box.requestFullscreen()})
+ if(cfg.id=='caption-maker'&&r.files?.['translation.txt'])btn('Edit translation',out,()=>{controls.translation.value=r.files['translation.txt'];controls.mode.value='Manual';stale();controls.translation.focus()})
+ btn('Print / PDF',out,()=>print())
+}
+async function execute(action='create',token=''){
+ const rev=++revision;const data={...snapshot(),...files,_action:action,_token:token||''}
+ for(const [k,x] of Object.entries(controls))if(x.type==='file'&&x.files.length&&!data[k]){alert('Wait for the selected file to load.');return}
+ if(data.mode==='Gemini'&&action==='create'&&!confirm('Send this source or photo to Gemini for this run?'))return
+ $('#go').disabled=true;result.replaceChildren();$('#state').textContent='Checking…'
+ try{const resp=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json','X-Session':cfg.session},body:JSON.stringify(data)});const r=await resp.json();if(rev!==revision)return;if(!resp.ok)throw Error(r.detail);show(r)}
+ catch(e){if(rev===revision){$('#state').textContent='Needs attention';el('div',e.message,'empty bad',result)}}finally{$('#go').disabled=false;if(rev===revision&&innerWidth<801)$('aside').focus()}
+}
+async function init(){
+ cfg=await(await fetch('/config')).json();cacheKey=cfg.id+'-drafts';const status=el('small','','', $('footer'));status.id='draftStatus';status.setAttribute('role','status');status.style.display='block';refreshDrafts()
+ window.addEventListener('storage',e=>{if(!e.key||e.key===cacheKey)refreshDrafts()})
+ document.title=$('#brand').textContent=cfg.name;document.body.style.setProperty('--a',cfg.accent);$('h1').textContent=cfg.title;$('#category').textContent=cfg.category;$('#description').textContent=cfg.description;$('#go').textContent=cfg.go+' →'
+ for(const [k,l,t,v,ph] of cfg.fields){
+  let label=el('label',l,['file','area'].includes(t)?'wide':'',fields),x=el(Array.isArray(t)?'select':t==='area'?'textarea':'input',null,null,label);controls[k]=x;x.id='field-'+k
+  if(Array.isArray(t))t.forEach(a=>x.add(new Option(a,a)));else if(t==='area'){x.rows=Math.min(10,Math.max(2,v.split('\n').length));x.placeholder=ph||''}
+  else{x.type=t;if(t==='number')x.step='any'}
+  if(t==='file'){x.accept=k==='photo'?'image/*':'audio/*,video/*';x.onchange=async()=>{delete files[k];$('#preview').replaceChildren();const f=x.files[0];if(!f)return;if(f.size>30000000){x.value='';return alert('Use a file up to 30 MB')}const reader=new FileReader();reader.onload=()=>{if(x.files[0]===f)files[k]=reader.result.split(',')[1]};reader.readAsDataURL(f);if(blobURL)URL.revokeObjectURL(blobURL);blobURL=URL.createObjectURL(f);let media=el(k==='photo'?'img':'video',null,null,$('#preview'));media.src=blobURL;media.controls=true;media.alt='Uploaded product'}}
+  if(['source','readme','catalog','rules'].includes(k)){let u=el('input',null,null,fields);u.className='wide';u.type='file';u.accept='.md,.txt,.vtt,.srt,.csv';u.setAttribute('aria-label','Load '+k);u.onchange=async()=>{const file=u.files[0];if(!file)return
+    const version=revision
+    try{
+     if(file.size>2000000)throw Error()
+     const text=await file.text()
+     if(u.files[0]!==file||revision!==version)return
+     x.value=text;x.dispatchEvent(new Event('input',{bubbles:true}))
+    }catch{alert('Could not read file. Select a text file under 2 MB.')}
+    finally{if(u.files[0]===file)u.value=''}}}
+ }
+ $('#note').textContent=controls.mode?'Local unless you select Gemini and confirm.':cfg.id==='slot-filler'?'Inventory is local. Keep the server running for expiry checks.':'Local ledger · no external delivery.'
+ fields.oninput=stale;$('form').onsubmit=e=>{e.preventDefault();execute()}
+ $('#example').onclick=()=>load({});$('#empty').onclick=()=>load(Object.fromEntries(cfg.fields.filter(x=>['text','area'].includes(x[2])).map(x=>[x[0],''])))
+ $('#save').onclick=()=>{let k=prompt('Draft name');if(k&&k.trim()){persist(k.trim(),snapshot())}}
+ $('#forget').onclick=()=>{let k=$('#historyList').value;if(k)persist(k)}
+ load({})
+}
+init()
+</script></html>
